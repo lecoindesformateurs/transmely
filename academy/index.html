@@ -33,7 +33,7 @@
   sessionStorage.setItem(CLE, JSON.stringify(s));
   var texte = document.getElementById('texte'), progres = document.getElementById('progres');
   try {
-    var rep = await fetch('donnees.bin?v=mxp567ec');
+    var rep = await fetch('donnees.bin?v=mxp609t9');
     if (!rep.ok) throw new Error('HTTP ' + rep.status);
     var total = +rep.headers.get('Content-Length') || 0, recu = 0, morceaux = [];
     var lecteur = rep.body.getReader();
