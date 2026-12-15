@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · Transmely Academy</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght,SOFT@9..144,500..700,60&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="portail">
+  <div class="gauche">
+    <a class="retour" href="index.html">← Retour au site</a>
+    <div>
+      <span class="petit">Bon retour parmi nous</span>
+      <h2>Votre salle de formation vous attend</h2>
+      <p>Vos formations, vos sessions et les résultats de vos stagiaires, là où vous les avez laissés.</p>
+      <div class="tablette"><div class="ecran"><img src="assets/ecran-quiz.jpg" alt=""></div></div>
+    </div>
+    <small style="color:#7F93AD">© Transmely · une solution YKPS · <a href="mentions-legales.html" style="text-decoration:underline">Mentions légales</a></small>
+  </div>
+
+  <div class="droite">
+    <form class="formulaire" id="formulaire" autocomplete="on">
+      <a href="index.html"><img src="assets/logo.png" alt="Transmely Academy"></a>
+      <h1>Connexion</h1>
+      <p class="sous">Accédez à Transmely Academy</p>
+      <div class="erreur" id="erreur" role="alert"></div>
+      <label for="identifiant">Identifiant</label>
+      <input type="text" id="identifiant" name="username" autocomplete="username" required autofocus>
+      <label for="motdepasse">Mot de passe</label>
+      <input type="password" id="motdepasse" name="password" autocomplete="current-password" required>
+      <label class="souvenir"><input type="checkbox" id="souvenir"> Rester connecté sur cet appareil</label>
+      <button class="btn btn-primary" type="submit" id="bouton">Se connecter</button>
+      <p class="aide">Pas encore d'accès ? <a href="index.html#contact">Nous contacter</a></p>
+    </form>
+  </div>
+</div>
+
+<script src="comptes.js"></script>
+<script src="assets/session.js"></script>
+<script>
+  // Déjà connecté : on va directement à l'Academy.
+  if (Transmely.estConnecte()) location.replace('academy/');
+
+  const form = document.getElementById('formulaire');
+  const erreur = document.getElementById('erreur');
+  const bouton = document.getElementById('bouton');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    erreur.style.display = 'none';
+    bouton.disabled = true; bouton.textContent = 'Vérification…';
+    const id = document.getElementById('identifiant').value.trim().toLowerCase();
+    const mdp = document.getElementById('motdepasse').value;
+    const cle = await Transmely.verifier(id, mdp);
+    if (cle) {
+      Transmely.ouvrirSession(id, document.getElementById('souvenir').checked, cle);
+      location.href = 'academy/';
+    } else {
+      erreur.textContent = 'Identifiant ou mot de passe incorrect.';
+      erreur.style.display = 'block';
+      bouton.disabled = false; bouton.textContent = 'Se connecter';
+      document.getElementById('motdepasse').select();
+    }
+  });
+</script>
+</body>
+</html>

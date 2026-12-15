@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Transmely Academy</title>
+<link rel="icon" href="../assets/icone.png">
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;background:#FBF7EF;color:#0B2342;font:16px/1.5 system-ui,sans-serif}
+  .boite{text-align:center;max-width:22rem;padding:1.5rem}
+  .boite img{width:72px;height:72px}
+  .barre{height:6px;border-radius:99px;background:#e5e0d4;overflow:hidden;margin:1rem 0 .5rem}
+  .barre i{display:block;height:100%;width:0;background:#0F9E95;transition:width .2s}
+  .petit{font-size:.85rem;opacity:.7}
+  a{color:#0F9E95}
+</style>
+</head>
+<body>
+<div class="boite">
+  <img src="../assets/icone.png" alt="">
+  <p id="texte">Ouverture de Transmely Academy…</p>
+  <div class="barre"><i id="progres"></i></div>
+  <p class="petit" id="detail">Premier chargement : environ 30 Mo.</p>
+</div>
+<script>
+(async function () {
+  var CLE = 'transmely_session', s = null;
+  try { s = JSON.parse(sessionStorage.getItem(CLE) || localStorage.getItem(CLE) || 'null'); } catch (e) {}
+  if (s && s.fin && s.fin < Date.now()) { localStorage.removeItem(CLE); s = null; }
+  if (!s || !s.cle) { location.replace('../connexion.html'); return; }
+  sessionStorage.setItem(CLE, JSON.stringify(s));
+  var texte = document.getElementById('texte'), progres = document.getElementById('progres');
+  try {
+    var rep = await fetch('donnees.bin?v=mxp40ygi');
+    if (!rep.ok) throw new Error('HTTP ' + rep.status);
+    var total = +rep.headers.get('Content-Length') || 0, recu = 0, morceaux = [];
+    var lecteur = rep.body.getReader();
+    for (;;) {
+      var r = await lecteur.read(); if (r.done) break;
+      morceaux.push(r.value); recu += r.value.length;
+      if (total) progres.style.width = Math.min(100, recu / total * 100) + '%';
+    }
+    var donnees = new Uint8Array(recu), p = 0;
+    morceaux.forEach(function (m) { donnees.set(m, p); p += m.length; });
+    texte.textContent = 'Déverrouillage…';
+    var brute = Uint8Array.from(atob(s.cle), function (c) { return c.charCodeAt(0); });
+    var cle = await crypto.subtle.importKey('raw', brute, 'AES-GCM', false, ['decrypt']);
+    var clair = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: donnees.slice(0, 12) }, cle, donnees.slice(12));
+    var flux = new Blob([clair]).stream().pipeThrough(new DecompressionStream('gzip'));
+    var html = await new Response(flux).text();
+    document.open(); document.write(html); document.close();
+  } catch (e) {
+    console.error(e);
+    sessionStorage.removeItem(CLE); localStorage.removeItem(CLE);
+    texte.innerHTML = 'Impossible d\'ouvrir l\'Academy (accès expiré ou connexion interrompue).<br><a href="../connexion.html">Se reconnecter</a>';
+    document.getElementById('detail').textContent = '';
+  }
+})();
+</script>
+</body>
+</html>
